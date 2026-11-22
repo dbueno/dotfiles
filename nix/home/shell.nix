@@ -170,6 +170,21 @@ in
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
+    # 3.2.0 touches the watched .rc on every load, so shells in the same
+    # directory make each other reload (nix-community/nix-direnv#810). Drop
+    # once a release after 3.2.0 includes upstream 94e4fe0.
+    nix-direnv.package = pkgs.nix-direnv.overrideAttrs (old: {
+      # src is resholve's input; patching the final stage gets overwritten.
+      src = old.src.overrideAttrs (unresholved: {
+        patches = (unresholved.patches or [ ]) ++ [
+          (pkgs.fetchpatch {
+            name = "dont-refresh-gcroots.patch";
+            url = "https://github.com/nix-community/nix-direnv/commit/94e4fe0c96eb995cc29725e09cd7168b8e7fe886.patch";
+            hash = "sha256-nhIKPK3Mw6y3Ef5c0M51Pm1IAyeWPm1qeA++UXUfbY4=";
+          })
+        ];
+      });
+    });
   };
   # After home-manager's `direnv hook zsh`, which has the default order.
   programs.zsh.initContent = lib.mkAfter (
