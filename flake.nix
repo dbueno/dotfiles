@@ -14,6 +14,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hm-login-shell-helper.url = "github:greedy/hm-login-shell-helper";
+    # The pi coding agent, from upstream: nixpkgs' pi-coding-agent lags well
+    # behind. Bump the tag here, then `nix flake update pi`.
+    pi.url = "github:earendil-works/pi/v1.8.0";
     # Scheme and template sources for tinty (the binary itself is pkgs.tinty).
     # Pinned here rather than let `tinty sync` clone them at activation time:
     # tinty symlinks an `[[items]].path` naming a local directory instead of
@@ -57,6 +60,7 @@
         {
           rusage = rusage.defaultPackage.${system};
           merjar = merjar.defaultPackage.${system};
+          pi = inputs.pi.packages.${system}.pi;
           inherit (inputs) tinted-schemes tinted-shell tinted-vim;
         };
       emptyConfig =

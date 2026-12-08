@@ -241,6 +241,7 @@ in
       nix-prefetch-github
       rusage
       merjar
+      pi
       GraphEasy
       record-my-session
       bunch
