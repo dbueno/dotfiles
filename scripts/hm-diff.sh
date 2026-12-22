@@ -39,6 +39,19 @@ echo "new: $new"
 section "Packages (version and size changes in the closure)"
 nix --extra-experimental-features nix-command store diff-closures "$old" "$new" || true
 
+# diff-closures is silent when a package keeps its name and size but changes
+# hash, as with an overrideAttrs patch. Names without a version are Home
+# Manager's own files, rebuilt on every config change, so leave them out.
+section "Packages rebuilt at the same version (patched, or a dependency changed)"
+nix-store -qR "$old" | sort >"$tmp/old-closure"
+nix-store -qR "$new" | sort >"$tmp/new-closure"
+names() { sed -E 's#^/nix/store/[a-z0-9]{32}-##' | grep -E -- '-[0-9]' | sort -u || :; }
+comm -23 "$tmp/old-closure" "$tmp/new-closure" | names >"$tmp/old-only"
+comm -13 "$tmp/old-closure" "$tmp/new-closure" | names >"$tmp/new-only"
+comm -12 "$tmp/old-only" "$tmp/new-only" | awk '
+  NR <= 30 { print }
+  END { if (NR > 30) printf "... and %d more\n", NR - 30 }'
+
 section "Commands on PATH (- removed, + added)"
 ls "$old/home-path/bin" >"$tmp/old-bin" 2>/dev/null || :
 ls "$new/home-path/bin" >"$tmp/new-bin" 2>/dev/null || :
@@ -67,7 +80,11 @@ comm -12 "$tmp/old-files" "$tmp/new-files" | while IFS= read -r f; do
   [[ $(readlink -f "$a") != "$(readlink -f "$b")" ]] || continue
   if [[ -d $a || -d $b ]]; then
     diff -rq "$a" "$b" >/dev/null 2>&1 || echo "~/$f (directory)"
-  elif ! cmp -s "$a" "$b" && ! cmp -s <(unhash <"$a") <(unhash <"$b"); then
+  elif cmp -s "$a" "$b"; then
+    continue
+  elif cmp -s <(unhash <"$a") <(unhash <"$b"); then
+    echo "~/$f (store paths only)"
+  else
     echo "--- ~/$f"
     diff -u <(unhash <"$a") <(unhash <"$b") | tail -n +3 || true
   fi
