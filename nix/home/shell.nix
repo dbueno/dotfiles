@@ -169,6 +169,21 @@ in
 
   programs.direnv = {
     enable = true;
+    # 2.37.1 never unloads once DIRENV_FILE is gone (direnv/direnv#1548):
+    # LoadedRC() can't hash the missing file, so export returns early and
+    # the old env, and direnv-why's report, stick in every directory. Drop
+    # once a release includes upstream #1562 (798ef99); its tests don't
+    # apply to 2.37.1, so take only the fix.
+    package = pkgs.direnv.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [
+        (pkgs.fetchpatch {
+          name = "unload-deleted-envrc.patch";
+          url = "https://github.com/direnv/direnv/commit/798ef99b1e003fdfc2ed6f2a969a0a7b38fb7880.patch";
+          includes = [ "internal/cmd/cmd_export.go" ];
+          hash = "sha256-FHx1USsvuwXByxFTdpIaUuws8gigL+KKQ3kWKpiS0lU=";
+        })
+      ];
+    });
     nix-direnv.enable = true;
     # 3.2.0 touches the watched .rc on every load, so shells in the same
     # directory make each other reload (nix-community/nix-direnv#810). Drop
