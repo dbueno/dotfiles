@@ -9,6 +9,12 @@
   ...
 }:
 let
+  # Run by its store path: `container` records where it was run from as the
+  # install root of its services, and through the profile that is
+  # ~/.nix-profile, which vr-harness's broker takes for another install.
+  container = pkgs.writeShellScriptBin "container" ''
+    exec ${pkgs.callPackage ../pkgs/container/default.nix { }}/bin/container "$@"
+  '';
   stats = pkgs.callPackage ../pkgs/stats/default.nix { };
 in
 {
@@ -22,6 +28,9 @@ in
 
     programs.matplotlib.config.backend = "MacOSX";
 
-    home.packages = [ stats ];
+    home.packages = [
+      container
+      stats
+    ];
   };
 }
